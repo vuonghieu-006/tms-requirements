@@ -1,0 +1,34 @@
+name: Check Traceability
+
+on:
+  schedule:
+    - cron: "0 2 * * 1" # Mỗi thứ Hai lúc 02:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: read
+
+jobs:
+  check-traceability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kiểm tra UC có liên kết FEAT
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "all", per_page: 100
+            });
+            const realIssues = issues.filter(i => !i.pull_request);
+            const isUC = i => i.labels.some(l => l.name.toLowerCase() === "use-case" || l.name.toLowerCase() === "uc") || /^\[UC\]/i.test(i.title);
+            const useCases = realIssues.filter(isUC);
+            const missing = useCases.filter(i => {
+              const body = i.body || "";
+              return !/part of\s+#\d+/i.test(body) && !/\bFEAT\s*#?\d+/i.test(body) && !/\b#\d+\b/.test(body);
+            });
+            if (missing.length) {
+              core.setFailed("UC chưa liên kết FEAT: " + missing.map(i => "#" + i.number + " " + i.title).join(", "));
+            } else {
+              core.info(`Traceability OK: ${useCases.length} UC đều có tham chiếu FEAT.`);
+            }
