@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Tài liệu dự án TMS
+    url: https://github.com/vuonghieu-006/tms-requirements
+    about: Xem README và hướng dẫn quản lý yêu cầu.
